@@ -173,7 +173,7 @@ This page mirrors a downstream README; for the source of truth see the GitHub re
 
 #### v0.1.4 _(npm-only, not GitHub-tagged at time of writing)_
 
-Patch-only. No new tools, no breaking input/output shapes. Verify against `list_tools` after upgrade.
+Patch-only. No new tools, no breaking input/output shapes. Verify against `tools/list` after upgrade.
 
 #### v0.1.3 _(npm-only, not GitHub-tagged at time of writing)_
 
@@ -204,4 +204,4 @@ Co-released with `tronlink-signer@0.1.2`. **Major UX overhaul** on the approval 
 - **Deprecations.** [mcp-tronlink-signer 0.1.4](https://www.npmjs.com/package/mcp-tronlink-signer/v/0.1.4) exposes no deprecation flag for its registered tools. Before upgrading, review the target release notes and compare the tool names and input fields returned by `tools/list`.
 - **Stable contracts.** Tool names and `status` values (`success` / `pending` / `failed`) are part of the public surface — they don't change in a patch.
 - **Volatile contracts.** Error `message` text (match the known values under [Errors](#errors) and treat others as unknown), log line formats, and the layout of the browser approval page are **not** part of the public surface and may change at any time.
-- **Verifying after upgrade.** Re-call `list_tools` and confirm the names + schemas you depend on are still present before resuming a workflow.
+- **Verifying after upgrade.** Re-call `tools/list` and confirm the names + schemas you depend on are still present before resuming a workflow.

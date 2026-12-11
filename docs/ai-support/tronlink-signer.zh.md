@@ -356,4 +356,4 @@ SDK 与 MCP 封装层共用版本线、共同发布。
     - 审批页 UI 文案、签名提示、stderr 日志行。
     - `error.message` 的具体文本（如 `USER_REJECTED`、`Confirmation declined by user`、`CANCELLED_BY_CALLER`、`TIMEOUT: ...`）。只匹配你要处理的取值，其他错误一律不视为可安全重试。
 - **类型层破坏。** SDK 是 TS-first，minor 升级可能 **新增** 内部 options 接口的必填字段而不改函数签名——在 TS 严格模式下表现为 `tsc` 报错但 runtime 行为不变。这种我们当作 **minor 变更** 处理，不算 major；TS-严格的消费方请把版本钉到 `~0.1`，或升级前先看 diff。
-- **升级后校验。** 重新导入公开类型，确认 `BroadcastResult` 分支仍能通过编译；MCP 模式下再 `list_tools` 复核封装层工具名 + `inputSchema`。
+- **升级后校验。** 重新导入公开类型，确认 `BroadcastResult` 分支仍能通过编译；MCP 模式下再 `tools/list` 复核封装层工具名 + `inputSchema`。

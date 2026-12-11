@@ -354,4 +354,4 @@ The SDK and the MCP wrapper share a version line and are released together.
     - Wording of approval-page UI, signing-notice text, and stderr log lines.
     - The exact text of `error.message` (for example `USER_REJECTED`, `Confirmation declined by user`, `CANCELLED_BY_CALLER`, `TIMEOUT: ...`). Match the values you handle and treat any other error as not safe to retry.
 - **Type-level breakage.** Because the SDK is TypeScript-first, a minor bump may **add** required properties to an internal options interface without changing the callable function signature — this surfaces as a `tsc` error in your code but not a runtime change. We treat that as **a minor change**, not major; pin TypeScript-strict consumers to a `~0.1` range or read the diff before bumping.
-- **Verifying after upgrade.** Re-import the public types and confirm your `BroadcastResult` branching still compiles; in MCP mode, re-call `list_tools` to verify wrapper tool names and `inputSchema`.
+- **Verifying after upgrade.** Re-import the public types and confirm your `BroadcastResult` branching still compiles; in MCP mode, re-call `tools/list` to verify wrapper tool names and `inputSchema`.

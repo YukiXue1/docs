@@ -4,7 +4,7 @@
 
 **GitHub**: [https://github.com/TronLink/mcp-server-tronlink](https://github.com/TronLink/mcp-server-tronlink)
 
-**mcp-server-tronlink** is a production-ready Model Context Protocol (MCP) server that enables AI agents (Claude, GPT, etc.) to interact with the TRON blockchain through natural language. Built on `@tronlink/tronlink-mcp-core`, it provides **55 tools** in `list_tools` — **52 core tools** registered by [`tronlink-mcp-core`](tronlink-mcp-core.md) + **3 wallet management tools** registered locally by this server's [`src/wallet-tools.ts`](https://github.com/TronLink/mcp-server-tronlink/blob/main/src/wallet-tools.ts) — across two complementary operation modes.
+**mcp-server-tronlink** is a production-ready Model Context Protocol (MCP) server that enables AI agents (Claude, GPT, etc.) to interact with the TRON blockchain through natural language. Built on `@tronlink/tronlink-mcp-core`, it provides **55 tools** in `tools/list` — **52 core tools** registered by [`tronlink-mcp-core`](tronlink-mcp-core.md) + **3 wallet management tools** registered locally by this server's [`src/wallet-tools.ts`](https://github.com/TronLink/mcp-server-tronlink/blob/main/src/wallet-tools.ts) — across two complementary operation modes.
 
 **Key Highlights:**
 - Dual-mode architecture: **Playwright** (browser automation) + **Direct API** (on-chain operations)
@@ -432,7 +432,7 @@ Ranges from the `package.json` of `mcp-server-tronlink@0.1.1`. Re-verify when bu
 
 **Tool results and errors.** When the server uses Core 0.1.0, inspect `ok` in the Core response. On failure, use `error.code` to look up retry guidance in the [Core error-code table](tronlink-mcp-core.en.md#error-codes). The response includes `error.message` and may include `error.details`. For writes with an unknown outcome, check the transaction status before retrying.
 
-**Per-tool input schemas are discoverable at runtime.** Every tool's parameters are Zod-validated in core and exposed as a JSON `inputSchema` via the MCP `list_tools` method, so a client can enumerate names, types, and required fields without reading this page. The tables below summarize tools by capability; `list_tools` is the authoritative, machine-readable source.
+**Input schemas and validation.** Use `tools/list` on the running server to obtain each tool's `inputSchema`. MCP Server 0.1.1 skips Core's Zod validation when dispatching tool calls, so validate arguments in the client before forwarding calls, including steps in a batch.
 
 **Side-effect classification.** Classify before calling; never auto-retry a write whose outcome is uncertain.
 
@@ -441,7 +441,7 @@ Ranges from the `package.json` of `mcp-server-tronlink@0.1.1`. Re-verify when bu
 | **Read-only** (Network Read) | `tl_chain_get_account`, `tl_chain_get_tx`, `tl_gasfree_get_account`, `tl_wallet_list`, screen/state reads |
 | **Remote Write** (signs / changes remote state) | `tl_chain_send`, `tl_chain_stake`, `tl_chain_swap` / `tl_chain_swap_v3` (`action=execute`), `tl_multisig_submit_tx`, transfers, delegation |
 
-- **Pre-checks:** all transaction tools validate (balances, reverts, resource burn) before execution.
+- **Pre-checks.** Individual transaction tools may check balances, resources, or simulation results. Validate arguments and apply the host’s write policy before forwarding calls.
 - **Human-in-the-loop:** write tools sign with the encrypted local `agent-wallet`; in browser-mode flows the user approves in the TronLink UI. Treat every Remote Write tool as requiring confirmation in production.
 - **Retry:** read-only tools are safe to retry; Remote Write tools must not be auto-retried unless proven idempotent.
 
@@ -449,7 +449,7 @@ Ranges from the `package.json` of `mcp-server-tronlink@0.1.1`. Re-verify when bu
 
 The following tables summarize selected tool inputs. Call `tools/list` on the installed server to read each tool’s `inputSchema`, including its parameter descriptions and defaults. The examples below use JSON Schema Draft 7.
 
-> Docs CI checks the field names and required flags of every block below against upstream `schemas.ts`; if they ever disagree, `list_tools` wins.
+> Docs CI checks these field names and required flags against the published Core 0.1.0 package. A separate scheduled check compares them with upstream `main`. Use the running server’s `tools/list` response as the authoritative schema.
 
 #### `tl_chain_send` — **Remote Write**
 
@@ -470,7 +470,13 @@ The following tables summarize selected tool inputs. Call `tools/list` on the in
 
 #### `tl_chain_swap_v3` — **Remote Write** (when `action=execute`)
 
-Core 0.1.0 describes the units incorrectly in the runtime schema. Pass `amount` as an integer string in the input token’s smallest unit (for TRX, `"1000000"` sun represents 1 TRX). Pass `fee_tier` in parts per million (ppm): 500 = 0.05%, 3000 = 0.3%, and 10000 = 1%.
+Core 0.1.0 describes the units incorrectly in the runtime schema. Pass `amount` as an integer string in the input token’s smallest unit (for TRX, `"1000000"` sun represents 1 TRX). `fee_tier` uses parts per million (ppm). The values 500, 3000, and 10000 represent 0.05%, 0.3%, and 1%, respectively.
+
+In `@tronlink/mcp-server-tronlink@0.1.1`, `estimate` returns the router’s best quote and echoes `fee_tier`. `execute` fetches a fresh best-route quote and applies `slippage` to that quote’s output to calculate the transaction’s minimum output (`minOut`). Both quote requests omit `fee_tier`. The V3 contract call uses the requested tier, which defaults to `3000`. If that pool yields less than `minOut`, the swap can revert even with a fresh quote.
+
+For a quote, require `action: "estimate"` explicitly. Forward `action: "execute"` only after the user approves the write. Reject missing or unrecognized `action` values before calling the server.
+
+An `execute` result with `success: true` reports that a node accepted the broadcast. `expected_out` is the quoted amount. Use `tx_id` with `tl_chain_get_tx` on the same network to verify block inclusion and successful contract execution before reporting the swap as successful.
 
 ```json
 {
@@ -482,7 +488,7 @@ Core 0.1.0 describes the units incorrectly in the runtime schema. Pass `amount` 
     "to_token":         { "type": "string", "description": "Target token address or 'TRX' for native" },
     "amount":           { "type": "string" },
     "fee_tier":         { "type": "number" },
-    "slippage":         { "type": "number", "description": "Slippage tolerance percent (default: 0.5). See 'Swap safety' above — never accept an unstated default for production execution." },
+    "slippage":         { "type": "number", "description": "Slippage tolerance as a percentage (default: 0.5)" },
     "sqrt_price_limit": { "type": "string", "description": "Optional price limit for partial fills (advanced)" }
   }
 }
@@ -568,7 +574,7 @@ Reminder: `tl_evaluate` runs arbitrary JS in the controlled Playwright browser. 
 | Key storage | Encrypted local wallet managed by `@bankofai/agent-wallet` |
 | Key exposure | No key material logged to stderr |
 | Signing | Local transaction signing via encrypted `agent-wallet` — plain-text private keys are not supported |
-| Pre-checks | All transactions validate before execution |
+| Pre-checks | Tool-specific checks. Apply request validation in the host before forwarding calls. |
 | Git safety | Config files in `.gitignore` prevent accidental commits |
 | Default network | Nile testnet with safe defaults |
 
@@ -588,9 +594,10 @@ Reminder: `tl_evaluate` runs arbitrary JS in the controlled Playwright browser. 
 
 Swaps are **Remote Write** and execute against a public DEX router, so they are exposed to **price slippage** and **front-running / MEV** (e.g. sandwich attacks): the realized output can be worse than quoted if the pool moves between quote and execution.
 
-- **Always set `slippage` explicitly.** `tl_chain_swap_v3` has no minimum-output input; the server derives the minimum output from `slippage` (a percentage, default 0.5). Do **not** rely on the default; confirm the tolerance with the user and check the field in the `list_tools` schema.
-- **Quote immediately before executing.** Get a fresh quote/route (e.g. Skills `tron-swap` `swap-quote` / `swap-route`), pick a tolerance you accept, and pass it explicitly.
+- **Set `slippage` explicitly.** Confirm the percentage with the user. In MCP Server 0.1.1, the server calculates `minOut` for `tl_chain_swap_v3` from a best-route quote, which can differ from the quote for the V3 pool that executes the swap.
+- **Quote immediately before executing.** For V3, check the quote for the token pair, input amount, and fee tier of the pool you intend to use. Pause if you cannot verify that pool’s quote or if it differs from the best-route quote beyond the user’s tolerance.
 - **Check the router.** Set `TL_SUNSWAP_ROUTER` / `TL_SUNSWAP_V3_ROUTER` to the Routers listed for your network in SunSwap's official contract addresses (see Environment Variables); a stale or wrong router can route funds unexpectedly.
+- **Check TRC-20 allowances.** In MCP Server 0.1.1, a V3 swap with insufficient token allowance submits a separate approval for the maximum allowance to the router before submitting the swap. Include that approval in the user’s confirmation. An approval that takes effect remains in place if the swap fails. Check the wallet’s current allowance for that router after a failed or uncertain swap.
 - **No auto-retry.** A failed/uncertain swap is a Remote Write — confirm on-chain before re-issuing (`TL_CHAIN_SWAP_FAILED` is not retryable).
 
 #### Multi-sig credential hygiene (`TL_MULTISIG_SECRET_ID` / `TL_MULTISIG_SECRET_KEY`)
@@ -605,37 +612,21 @@ These are HMAC-SHA256 API credentials for the multi-sig service (not on-chain ke
 
 #### Disabling `tl_evaluate`
 
-If your workflow does not require running arbitrary JS in the controlled browser, take it off the tool surface explicitly. The exact key depends on the host:
+If your workflow can run without browser JavaScript, block `tl_evaluate` in the MCP host’s tool permissions. With Core 0.1.0, also block `tl_run_steps` unless your host enforces the same restrictions on every tool call, including in nested batches.
 
-```jsonc
-// Claude Code — .claude/settings.json (project) or ~/.claude/settings.json (user)
+For Claude Code, add these rules to `.claude/settings.json` for the project or `~/.claude/settings.json` for your user. Use the actual MCP server name in place of `tronlink` if yours differs. [Claude Code MCP permissions](https://code.claude.com/docs/en/permissions#mcp)
+
+```json
 {
   "permissions": {
-    "deny": ["mcp__tronlink__tl_evaluate"]
+    "deny": ["mcp__tronlink__tl_evaluate", "mcp__tronlink__tl_run_steps"]
   }
 }
 ```
 
-```jsonc
-// Claude Desktop — claude_desktop_config.json
-{
-  "mcpServers": {
-    "tronlink": {
-      "command": "node",
-      "args": ["dist/index.js"],
-      "disabledTools": ["tl_evaluate"]
-    }
-  }
-}
-```
+For a custom MCP client, filter the list presented to the model and enforce the deny policy before forwarding calls. The server's raw `tools/list` response still reports its registered tools.
 
-```jsonc
-// Generic MCP client: prefer client-side filtering via list_tools.
-// Filter the server's announced tools before exposing them to the model;
-// drop any tool whose name is "tl_evaluate".
-```
-
-Verify after restart with `list_tools` — `tl_evaluate` should not appear. The same pattern works for `tl_seed_contract` / `tl_seed_contracts` (e2e-only contract deployment).
+After reloading the host, confirm the deny rules are active and check the model’s tool list where the host exposes it. In Claude Code, use `/permissions` to inspect the active rules. To test call blocking, use a test server with stub handlers for the same tool names and confirm the host rejects the calls before forwarding them. Use the same checks for the contract deployment tools `tl_seed_contract` and `tl_seed_contracts`.
 
 ### Wallet Secret Storage
 
@@ -664,7 +655,7 @@ The Direct-API path signs with a local encrypted wallet managed by `@bankofai/ag
 - If you must use automatic creation (e.g., ephemeral CI), set `AGENT_WALLET_DIR` to a tmpfs path that is destroyed at job end.
 - For any tool that moves real funds, prefer `mcp-tronlink-signer` (browser approval, no on-disk password) over Direct-API.
 
-**How to enforce manual creation (doc-side, today).**
+**Configure manual creation and host permissions.**
 
 1. Provision the wallet **before** the server boots. From a separate shell:
 
@@ -688,11 +679,9 @@ The Direct-API path signs with a local encrypted wallet managed by `@bankofai/ag
     }
     ```
 
-3. **Do not let the agent call `tl_wallet_create`.** Disable it the same way as `tl_evaluate` above (Claude Code `permissions.deny`, Claude Desktop `disabledTools`, or client-side `list_tools` filtering on the name `tl_wallet_create`).
+3. Deny `tl_wallet_create` in the MCP host using the same procedure as for `tl_evaluate`. In Claude Code, add `mcp__tronlink__tl_wallet_create` to `permissions.deny` for a server named `tronlink`.
 
-4. Verify on first launch: `list_tools` should not include `tl_wallet_create`, and the absence of `~/.agent-wallet/runtime_secrets.json` confirms automatic creation did not run.
-
-**Tracking issue (code-side).** A `--no-auto-create` / `AGENT_WALLET_DISABLE_AUTOCREATE=1` flag that makes the server fail-loud at startup when no wallet exists is the proper long-term fix; until that ships upstream, the doc-side enforcement above is the defense in depth.
+4. After reloading the host, apply the same permission checks to `tl_wallet_create`. Before allowing write operations, use `tl_wallet_list` to confirm the provisioned wallet’s address and active status.
 
 ---
 

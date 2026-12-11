@@ -19,9 +19,8 @@ on:
   workflow_dispatch:
     inputs:
       schemas_pin:
-        description: "Upstream ref (SHA or branch) to check against; default = main"
+        description: "Optional upstream branch or SHA for drift checks. Leave empty to check the pinned npm release."
         required: false
-        default: "main"
 
 jobs:
   check:
@@ -37,5 +36,5 @@ jobs:
 
       - name: Run parity check
         env:
-          SCHEMAS_PIN: ${{ github.event.inputs.schemas_pin || 'main' }}
+          SCHEMAS_PIN: ${{ github.event_name == 'schedule' && 'main' || inputs.schemas_pin }}
         run: python3 scripts/check_doc_schema_parity.py

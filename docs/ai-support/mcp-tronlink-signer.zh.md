@@ -179,7 +179,7 @@ v0.1.4 中，错误以 MCP 工具结果返回：`isError: true`，内容是一�
 
 #### v0.1.4 _(仅 npm，截至本文写就尚未在 GitHub 打 tag)_
 
-仅 patch 修复。无新工具、无破坏性输入/输出 shape 变化。升级后用 `list_tools` 复核。
+仅 patch 修复。无新工具、无破坏性输入/输出 shape 变化。升级后用 `tools/list` 复核。
 
 #### v0.1.3 _(仅 npm，截至本文写就尚未在 GitHub 打 tag)_
 
@@ -210,4 +210,4 @@ v0.1.4 中，错误以 MCP 工具结果返回：`isError: true`，内容是一�
 - **弃用检查。** [mcp-tronlink-signer 0.1.4](https://www.npmjs.com/package/mcp-tronlink-signer/v/0.1.4) 的已注册工具没有弃用标记。升级前请查阅目标版本的发布说明，并用 `tools/list` 比对依赖的工具名称和输入字段。
 - **稳定契约。** 工具名、`status` 值（`success` / `pending` / `failed`）属于公开面，patch 不会动。
 - **不稳定契约。** 错误 `message` 文本（匹配[错误](#errors)中列出的已知取值，其他按未知处理）、日志行格式、审批页的视觉布局 **不属于** 公开面，随时可能变化。
-- **升级后校验。** 升级后 **必须** 重新 `list_tools` 确认你依赖的名字 + schema 仍存在，再继续工作流。
+- **升级后校验。** 升级后 **必须** 重新 `tools/list` 确认你依赖的名字 + schema 仍存在，再继续工作流。

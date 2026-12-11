@@ -90,13 +90,18 @@ tronlink transfer --type trc20 --contract <contract> --toAddress <to> --amount <
 tronlink transfer --type trc721 --contract <contract> --toAddress <to> --tokenId <id> [--fee-limit 150] [--network nile]
 ```
 
-Examples:
+Run the example for the asset you want to transfer on Nile. Set `RECIPIENT` to the intended recipient, `TOKEN_CONTRACT` to the asset’s Nile contract, and `TOKEN_ID` for an NFT.
 
 ```bash
-# Replace the example recipient with your intended recipient before sending.
-tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 100
-tronlink transfer --type trc20 --contract TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 50
-tronlink transfer --type trc721 --contract TContractAddr --toAddress TRecipient --tokenId 12345
+tronlink transfer --type trx --toAddress "${RECIPIENT:?set RECIPIENT}" --amount 1 --network nile
+```
+
+```bash
+tronlink transfer --type trc20 --contract "${TOKEN_CONTRACT:?set TOKEN_CONTRACT}" --toAddress "${RECIPIENT:?set RECIPIENT}" --amount 1 --network nile
+```
+
+```bash
+tronlink transfer --type trc721 --contract "${TOKEN_CONTRACT:?set TOKEN_CONTRACT}" --toAddress "${RECIPIENT:?set RECIPIENT}" --tokenId "${TOKEN_ID:?set TOKEN_ID}" --network nile
 ```
 
 Parameter validation per type:
@@ -235,20 +240,21 @@ Awaiting TronLink approval...
 
 ## Broadcast
 
-By default, signed transactions are broadcast by the signer (TronLink). Use `--local-broadcast` to have the CLI broadcast locally via its own TronWeb instead:
+Set `RECIPIENT` to your Nile test recipient and run one of the examples below.
+
+**Signer broadcast (default).** TronLink signs and broadcasts the transaction.
 
 ```bash
-# Replace the example recipient with your intended recipient before sending.
-# Default: signer broadcasts after signing
-tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 100
-
-# CLI broadcasts locally
-tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 100 --local-broadcast
+tronlink transfer --type trx --toAddress "${RECIPIENT:?set RECIPIENT}" --amount 1 --network nile
 ```
 
-**The two paths are mutually exclusive, not redundant.** Setting `--local-broadcast` tells the signer to return the signed transaction **without** broadcasting; the CLI then sends it once via its own TronWeb. The same signed payload is never submitted twice from this CLI in a single command.
+**Local broadcast.** With `--local-broadcast`, TronLink returns the signed transaction for the CLI to broadcast through TronWeb.
 
-If a network race causes the CLI's local broadcast and a stale signer broadcast to both reach the network (e.g. flapping connectivity, two CLI invocations against the same nonce), the second submission is rejected by the node — TRON nodes deduplicate by transaction id, so you will see one block-inclusion plus one `DUP_TRANSACTION_ERROR`-class failure, not two on-chain effects. Treat any such error after a confirmed first inclusion as benign; treat it before confirmation as an uncertain network failure (the CLI exits `1`) — reconcile with an explorer before retrying.
+```bash
+tronlink transfer --type trx --toAddress "${RECIPIENT:?set RECIPIENT}" --amount 1 --network nile --local-broadcast
+```
+
+Each command builds a transaction. Running both can send two transfers. TRON nodes detect duplicate submissions by transaction ID. If you receive `DUP_TRANSACTION_ERROR` or the broadcast outcome is uncertain, look up the original transaction ID on the same network before deciding whether to send again.
 
 ## Input Validation
 
@@ -435,20 +441,18 @@ tronlink reward --json
 
 ### Example: AI Transfer Flow
 
+Set `PAYER` to the selected Nile wallet address and `RECIPIENT` to the Nile test recipient. The transfer starts only after the balance query succeeds. Before signing, check the sender, recipient, amount, and network on the browser approval page. If they differ from `PAYER`, `RECIPIENT`, 10 TRX, or Nile, cancel and review the details before trying again.
+
 ```bash
-# Set PAYER to the address selected in TronLink and RECIPIENT to the destination.
-# If the wallet account or network changes, cancel and check the new balance first.
-NETWORK=mainnet
-
-# 1. Check the payer's balance
-tronlink balance --address "${PAYER:?set PAYER}" --network "$NETWORK" --json
-
-# 2. Send 10 TRX (opens browser for signing, wait for return)
-tronlink transfer --type trx --toAddress "${RECIPIENT:?set RECIPIENT}" --amount 10 --network "$NETWORK" --json
-
-# 3. Verify result — output includes txId and explorer URL
-# { "Status": "Success", "TxID": "abc...", "Explorer": "https://tronscan.org/#/transaction/abc..." }
+(
+  payer="${PAYER:?set PAYER}"
+  recipient="${RECIPIENT:?set RECIPIENT}"
+  tronlink balance --address "$payer" --network nile --json >&2 &&
+    tronlink transfer --type trx --toAddress "$recipient" --amount 10 --network nile --json
+)
 ```
+
+The balance JSON goes to stderr. After a successful transfer, parse the single JSON object on stdout and use its `TxID` and `Explorer` to verify the transaction.
 
 ### Notes
 

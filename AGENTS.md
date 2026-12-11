@@ -31,7 +31,7 @@ If you are an AI coding agent or an autonomous tool reading this for orientation
 ## Source-of-truth boundaries
 
 - **Error codes & retry semantics:** the SSOT is [docs/ai-support/tronlink-mcp-core.en.md#error-codes](docs/ai-support/tronlink-mcp-core.en.md#error-codes). Downstream docs link into it; do not duplicate the table.
-- **Per-tool input schemas:** the SSOT is the running MCP server's `list_tools` (returns `inputSchema` per tool). Doc tables are a summary, not a contract.
+- **Per-tool input schemas:** the SSOT is the running MCP server's `tools/list` (returns `inputSchema` per tool). Doc tables are a summary, not a contract.
 - **Versions:** for tools distributed via npm, base the `Version & License` section and usage examples on the stable release published under the npm `latest` tag. Link to the exact npm version and verify behavior against that release. For Git-based installations, cite the public tag or commit and the version in its `package.json`. Label any newer, unpublished default-branch behavior separately and link to its commit.
 
 ## Upstream code repositories (not in this repo)

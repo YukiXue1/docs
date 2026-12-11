@@ -4,7 +4,7 @@
 
 **GitHub**: [https://github.com/TronLink/mcp-server-tronlink](https://github.com/TronLink/mcp-server-tronlink)
 
-**mcp-server-tronlink** 是一个生产级的 Model Context Protocol (MCP) 服务器，使 AI 代理（Claude、GPT 等）能够通过自然语言与 TRON 区块链交互。基于 `@tronlink/tronlink-mcp-core` 构建，`list_tools` 返回 **55 个工具** —— **52 个核心工具**来自 [`tronlink-mcp-core`](tronlink-mcp-core.md)，**3 个钱包管理工具**由本服务器的 [`src/wallet-tools.ts`](https://github.com/TronLink/mcp-server-tronlink/blob/main/src/wallet-tools.ts) 注册——跨两种互补操作模式。
+**mcp-server-tronlink** 是一个生产级的 Model Context Protocol (MCP) 服务器，使 AI 代理（Claude、GPT 等）能够通过自然语言与 TRON 区块链交互。基于 `@tronlink/tronlink-mcp-core` 构建，`tools/list` 返回 **55 个工具** —— **52 个核心工具**来自 [`tronlink-mcp-core`](tronlink-mcp-core.md)，**3 个钱包管理工具**由本服务器的 [`src/wallet-tools.ts`](https://github.com/TronLink/mcp-server-tronlink/blob/main/src/wallet-tools.ts) 注册——跨两种互补操作模式。
 
 **核心亮点：**
 - 双模架构：**Playwright**（浏览器自动化）+ **Direct API**（链上操作）
@@ -421,7 +421,7 @@ mcp-server-tronlink/
 
 **工具结果与错误。** 服务端使用 Core 0.1.0 时，先检查 Core 响应中的 `ok`。失败时，根据 `error.code` 在 [Core 错误码表](tronlink-mcp-core.zh.md#error-codes) 中查找重试条件。错误响应包含 `error.message`，也可能包含 `error.details`。对于结果未知的写操作，先核对交易状态，再决定是否重试。
 
-**逐工具输入 schema 可在运行时发现。** 每个工具的参数都由 core 用 Zod 校验,并通过 MCP `list_tools` 方法以 JSON `inputSchema` 形式暴露,因此客户端无需阅读本页即可枚举参数名、类型和必填项。下方表格按能力归纳工具;`list_tools` 才是权威的机器可读来源。
+**输入 schema 与校验。** 对运行中的服务调用 `tools/list`，获取每个工具的 `inputSchema`。MCP Server 0.1.1 分发工具调用时会跳过 Core 的 Zod 校验，客户端应在转发前校验参数，包括批处理中的每一步。
 
 **副作用分级。** 调用前先分类；对结果未知的写操作绝不自动重试。
 
@@ -430,7 +430,7 @@ mcp-server-tronlink/
 | **只读**（Network Read） | `tl_chain_get_account`、`tl_chain_get_tx`、`tl_gasfree_get_account`、`tl_wallet_list`、屏幕/状态读取 |
 | **远程写**（签名 / 改变远程状态） | `tl_chain_send`、`tl_chain_stake`、`tl_chain_swap` / `tl_chain_swap_v3`（`action=execute`）、`tl_multisig_submit_tx`、转账、资源代理 |
 
-- **预检查：** 所有交易类工具在执行前会校验（余额、回滚、资源消耗）。
+- **预检查。** 部分交易工具会检查余额、资源或模拟结果。宿主应在转发调用前校验参数，并执行写入权限规则。
 - **人工确认（HITL）：** 写操作工具使用加密的本地 `agent-wallet` 签名；浏览器模式下由用户在 TronLink UI 审批。生产环境应将每个「远程写」工具视为需要确认。
 - **重试：** 只读工具可安全重试；「远程写」工具除非证明幂等，否则不得自动重试。
 
@@ -440,7 +440,7 @@ mcp-server-tronlink/
 
 下表摘录了部分工具的输入参数。对实际安装的服务调用 `tools/list`，从各工具的 `inputSchema` 读取参数说明和默认值。以下示例使用 JSON Schema Draft 7。
 
-> 下方各块的字段名和 required 标记由文档 CI 与上游 `schemas.ts` 自动比对；如有不一致，以 `list_tools` 为准。
+> 文档 CI 按已发布的 Core 0.1.0 校验下方示例的字段名和必填标记，另有定时任务检查上游 `main` 是否发生变化。实际可用的 schema 以运行中服务的 `tools/list` 响应为准。
 
 #### `tl_chain_send` —— **Remote Write**
 
@@ -463,6 +463,12 @@ mcp-server-tronlink/
 
 Core 0.1.0 的运行时 schema 对单位的说明有误。`amount` 应传输入代币最小单位的整数字符串。例如，输入 TRX 时，`"1000000"` 表示 1000000 sun，即 1 TRX。`fee_tier` 使用百万分率（ppm），500、3000、10000 分别对应 0.05%、0.3%、1%。
 
+在 `@tronlink/mcp-server-tronlink@0.1.1` 中，`estimate` 返回最优路由的报价并回显 `fee_tier`。`execute` 重新获取最优路由报价，并根据该报价的输出金额和 `slippage` 计算交易的最小输出量（`minOut`）。两种报价请求均未传入 `fee_tier`。调用 V3 合约时才使用指定费率，默认值为 `3000`。即使报价刚刚更新，只要实际成交池的输出低于 `minOut`，兑换仍可能回退。
+
+报价请求必须显式传入 `action: "estimate"`。用户确认写入后，才可转发 `action: "execute"`。调用服务前，客户端应拒绝缺少 `action` 或值不在枚举范围内的请求。
+
+`execute` 返回 `success: true` 表示节点已接受广播，`expected_out` 仍是报价金额。用 `tx_id` 在同一网络上调用 `tl_chain_get_tx`，确认交易已入块且合约执行成功后，再报告兑换成功。
+
 ```json
 {
   "type": "object",
@@ -473,7 +479,7 @@ Core 0.1.0 的运行时 schema 对单位的说明有误。`amount` 应传输入�
     "to_token":         { "type": "string", "description": "目标代币地址，或 'TRX'" },
     "amount":           { "type": "string" },
     "fee_tier":         { "type": "number" },
-    "slippage":         { "type": "number", "description": "滑点容忍百分比（默认 0.5）。详见上方“兑换安全”——生产环境绝不允许未声明默认值。" },
+    "slippage":         { "type": "number", "description": "滑点容忍度，单位为百分比（默认 0.5）" },
     "sqrt_price_limit": { "type": "string", "description": "可选 partial-fill 价格上限（进阶）" }
   }
 }
@@ -559,7 +565,7 @@ Core 0.1.0 的运行时 schema 对单位的说明有误。`amount` 应传输入�
 | 密钥存储 | 由 `@bankofai/agent-wallet` 负责本地加密存储（`local_secure`） |
 | 密钥暴露 | 不向 stderr 记录任何密钥信息 |
 | 签名方式 | 通过加密的 `agent-wallet` 本地交易签名——不支持明文私钥 |
-| 预检查 | 所有交易在执行前验证 |
+| 预检查 | 具体检查随工具而异。宿主应在转发调用前校验请求。 |
 | Git 安全 | 配置文件在 `.gitignore` 中防止意外提交 |
 | 默认网络 | Nile 测试网，安全默认值 |
 
@@ -579,9 +585,10 @@ Core 0.1.0 的运行时 schema 对单位的说明有误。`amount` 应传输入�
 
 兑换属于 **远程写**，且对接公开 DEX 路由器，因此暴露在 **价格滑点** 与 **三明治攻击 / MEV** 之下：在报价和执行之间池子价格变动时，实际成交可能比报价更差。
 
-- **必须显式设置 `slippage`。** `tl_chain_swap_v3` 没有最小输出参数，服务端根据 `slippage`（百分比，默认 0.5）计算最小输出。**不要**依赖默认值；请与用户确认滑点，并在 `list_tools` 的 schema 中核对该字段。
-- **执行前现取报价。** 通过 Skills `tron-swap` 的 `swap-quote` / `swap-route`（或同等接口）取最新报价/路径，选定可接受的滑点容忍度并显式传入。
+- **显式设置 `slippage`。** 与用户确认滑点百分比。MCP Server 0.1.1 为 `tl_chain_swap_v3` 计算 `minOut` 所用的最优路由报价，可能与实际成交的 V3 池报价不同。
+- **执行前获取最新报价。** V3 兑换应核对实际成交池的代币对、输入金额和费率档位对应的报价。无法核实该池报价，或它与最优路由报价的差异超出用户容忍范围时，先暂停兑换。
 - **核对 router。** 请将 `TL_SUNSWAP_ROUTER` / `TL_SUNSWAP_V3_ROUTER` 设置为 SunSwap 官方合约地址中对应网络的 Router（见环境变量）；过期或错误的 router 会把资金路由到非预期目标。
+- **核对 TRC-20 授权。** MCP Server 0.1.1 执行 V3 兑换时，如果已有额度不足，会先向路由合约提交一笔独立的最大额度授权交易。应将这笔授权一并交给用户确认。后续兑换失败时，已生效的授权仍然存在。遇到兑换失败或结果未知时，检查钱包对该路由合约的当前授权额度。
 - **不可自动重试。** swap 失败或结果未知都属于远程写——先在链上确认再决定是否重发（`TL_CHAIN_SWAP_FAILED` 不可重试）。
 
 #### 多签凭证管理（`TL_MULTISIG_SECRET_ID` / `TL_MULTISIG_SECRET_KEY`）
@@ -596,36 +603,21 @@ Core 0.1.0 的运行时 schema 对单位的说明有误。`amount` 应传输入�
 
 #### 禁用 `tl_evaluate`
 
-如果你的工作流不需要在受控浏览器里执行任意 JS，请显式从工具面上撤下。各 host 的配置 key 不同：
+如果工作流无需在浏览器中执行 JavaScript，请在 MCP 宿主中禁止调用 `tl_evaluate`。使用 Core 0.1.0 时，也应禁用 `tl_run_steps`，除非宿主会对批处理及嵌套批处理中的每个工具调用执行同样的限制。
 
-```jsonc
-// Claude Code —— .claude/settings.json（项目级）或 ~/.claude/settings.json（用户级）
+在 Claude Code 中，将以下规则加入项目的 `.claude/settings.json` 或用户的 `~/.claude/settings.json`。如果 MCP 服务名与 `tronlink` 不同，请替换为实际名称。[Claude Code 的 MCP 权限说明](https://code.claude.com/docs/en/permissions#mcp)
+
+```json
 {
   "permissions": {
-    "deny": ["mcp__tronlink__tl_evaluate"]
+    "deny": ["mcp__tronlink__tl_evaluate", "mcp__tronlink__tl_run_steps"]
   }
 }
 ```
 
-```jsonc
-// Claude Desktop —— claude_desktop_config.json
-{
-  "mcpServers": {
-    "tronlink": {
-      "command": "node",
-      "args": ["dist/index.js"],
-      "disabledTools": ["tl_evaluate"]
-    }
-  }
-}
-```
+自定义 MCP 客户端应过滤交给模型的工具列表，并在转发调用前执行禁止规则。服务端的原始 `tools/list` 响应仍会列出已注册的工具。
 
-```jsonc
-// 通用 MCP 客户端：在客户端侧用 list_tools 过滤——
-// 把 server 暴露的工具列表里 name 等于 "tl_evaluate" 的项剔除，再交给模型。
-```
-
-重启后用 `list_tools` 验证：`tl_evaluate` 应当不再出现。同一套模式也适用于 `tl_seed_contract` / `tl_seed_contracts`（仅 e2e 的合约部署工具）。
+重新加载宿主后，确认规则已生效。如果宿主提供模型可见的工具列表，也应检查该列表。Claude Code 可通过 `/permissions` 查看当前规则。测试调用拦截时，请使用注册了同名空操作工具的测试服务，确认宿主在转发前拒绝调用。合约部署工具 `tl_seed_contract` 和 `tl_seed_contracts` 可用相同方式验证。
 
 ### 钱包密钥存储
 
@@ -654,7 +646,7 @@ Direct-API 路径使用 `@bankofai/agent-wallet` 管理的本地加密钱包签�
 - 必须用自动创建时（如临时 CI），把 `AGENT_WALLET_DIR` 指到任务结束即销毁的 tmpfs。
 - 涉及真实资金的工具，生产环境优先选 `mcp-tronlink-signer`（浏览器审批、不落盘密码），避免 Direct-API。
 
-**如何强制手动创建（文档侧的当下做法）。**
+**配置手动创建和宿主权限。**
 
 1. **server 启动前**离线创建钱包：
 
@@ -678,11 +670,9 @@ Direct-API 路径使用 `@bankofai/agent-wallet` 管理的本地加密钱包签�
     }
     ```
 
-3. **禁止 agent 调用 `tl_wallet_create`。** 用与 `tl_evaluate` 相同的方式禁用（Claude Code `permissions.deny`、Claude Desktop `disabledTools`，或客户端侧基于 `list_tools` 用名字 `tl_wallet_create` 过滤）。
+3. 按上述禁用 `tl_evaluate` 的方式，在 MCP 宿主中禁止调用 `tl_wallet_create`。在 Claude Code 中，如果服务名是 `tronlink`，将 `mcp__tronlink__tl_wallet_create` 加入 `permissions.deny`。
 
-4. 首次启动后验证：`list_tools` 中不应出现 `tl_wallet_create`；`~/.agent-wallet/runtime_secrets.json` 不存在即说明自动创建没有走过。
-
-**待解决（代码侧）。** 长期方案是在 server 启动时加 `--no-auto-create` / `AGENT_WALLET_DISABLE_AUTOCREATE=1` 开关，使无钱包时直接 fail-loud。上游 PR ship 之前，上面这套文档级强制方案是 defense-in-depth。
+4. 重新加载宿主后，对 `tl_wallet_create` 执行相同的权限检查。开放写入操作前，用 `tl_wallet_list` 核对手动创建的钱包地址，并确认它是当前活跃钱包。
 
 ---
 

@@ -448,6 +448,8 @@ export TRON_NETWORK="mainnet"    # or "shasta" / "nile"
 
 Leaving `TRONGRID_API_KEY` unset means TronGrid’s unauthenticated request limits apply. If you need higher limits, set the key only for a process that calls TronGrid exclusively. Leave it unset for any process that can run price or swap commands.
 
+For MCP, also remove `TRONGRID_API_KEY` from the server’s `env` configuration and the host’s launch environment, then restart the MCP host and server. The shell command above clears the variable for that shell and future processes it starts.
+
 ### Network Support
 
 | Network | URL | Use Case |

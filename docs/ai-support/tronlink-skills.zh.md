@@ -450,6 +450,8 @@ export TRON_NETWORK="mainnet"    # 或 "shasta" / "nile"
 
 未设置 `TRONGRID_API_KEY` 时，TronGrid 按未认证请求限流。需要更高请求限额时，仅为只访问 TronGrid 的进程设置密钥。可能执行价格查询或兑换命令的进程应保持该变量未设置。
 
+通过 MCP 使用时，还应从服务的 `env` 配置和宿主的启动环境中移除 `TRONGRID_API_KEY`，然后重启 MCP 宿主和服务。上面的命令仅清除当前终端及其后续启动进程所用的变量。
+
 ### 网络支持
 
 | 网络 | 地址 | 用途 |

@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """Verify the 7 inline JSON Schema mirrors in mcp-server-tronlink.{en,zh}.md
-stay in parity with upstream Zod schemas in tronlink-mcp-core.
+stay in parity with the Zod schemas in the pinned npm release of
+@tronlink/tronlink-mcp-core.
 
 What it checks (top-level fields only — nested object shapes are out of scope):
 
 1. Every top-level field in the upstream Zod `z.object({...})` is present in
    the doc's `properties`.
 2. No doc property is absent from the upstream Zod schema.
-3. `required` parity: a field is required upstream iff it is required in the
-   doc (i.e. has no `.optional()` in Zod and is listed in `required` in JSON).
+3. Every field named in the doc's `required` is defined in `properties`.
+   A documented property is required iff it has no `.optional()` in Zod.
 
 Run locally:
     python3 scripts/check_doc_schema_parity.py
 
-Pin the upstream SHA via env (recommended for CI reproducibility):
-    SCHEMAS_PIN=<sha>  python3 scripts/check_doc_schema_parity.py
+Compare with an upstream branch or commit to check for drift:
+    SCHEMAS_PIN=main python3 scripts/check_doc_schema_parity.py
 
 Exit codes:
     0  parity holds
@@ -27,9 +28,11 @@ import json
 import os
 import re
 import sys
-import urllib.error
+import tarfile
 import urllib.request
+from io import BytesIO
 from pathlib import Path
+from textwrap import dedent
 
 # Tools we mirror inline. Doc heading → upstream Zod schema name.
 MIRRORED_TOOLS: dict[str, str] = {
@@ -48,7 +51,13 @@ DOC_PATHS: tuple[Path, ...] = (
     REPO / "docs/ai-support/mcp-server-tronlink.zh.md",
 )
 
-DEFAULT_PIN = "main"
+# Update with the Core release documented in the schema mirror.
+CORE_RELEASE = "0.1.0"
+PACKAGE_URL = (
+    "https://registry.npmjs.org/@tronlink/tronlink-mcp-core/-/"
+    f"tronlink-mcp-core-{CORE_RELEASE}.tgz"
+)
+PACKAGE_SCHEMA = "package/dist/mcp-server/schemas.js"
 UPSTREAM_TEMPLATE = (
     "https://raw.githubusercontent.com/TronLink/tronlink-mcp-core/{ref}/"
     "src/mcp-server/schemas.ts"
@@ -58,15 +67,18 @@ UPSTREAM_TEMPLATE = (
 # ── Upstream fetch ──────────────────────────────────────────────────────────
 
 
-def fetch_upstream(ref: str) -> str:
-    url = UPSTREAM_TEMPLATE.format(ref=ref)
-    try:
-        with urllib.request.urlopen(url, timeout=20) as resp:
-            return resp.read().decode("utf-8")
-    except urllib.error.HTTPError as e:
-        raise SystemExit(f"FETCH FAILED ({e.code}): {url}") from e
-    except urllib.error.URLError as e:
-        raise SystemExit(f"FETCH FAILED ({e.reason}): {url}") from e
+def fetch_schema(ref: str) -> str:
+    url = UPSTREAM_TEMPLATE.format(ref=ref) if ref else PACKAGE_URL
+    with urllib.request.urlopen(url, timeout=20) as response:
+        data = response.read()
+    if ref:
+        return data.decode("utf-8")
+    with tarfile.open(fileobj=BytesIO(data), mode="r:gz") as package:
+        schema = package.extractfile(PACKAGE_SCHEMA)
+        if schema is None:
+            raise ValueError(f"{PACKAGE_SCHEMA} is not a file")
+        with schema:
+            return schema.read().decode("utf-8")
 
 
 # ── Zod schema parsing ─────────────────────────────────────────────────────
@@ -117,7 +129,7 @@ def _chain_has_top_optional(chain: str) -> bool:
 
 
 def parse_zod_top_level(body: str) -> dict[str, bool]:
-    """Return {field_name: is_required}. Top-level fields are 4-space indented."""
+    """Return {field_name: is_required} for the outermost fields."""
     out: dict[str, bool] = {}
     current_name: str | None = None
     current_chain: list[str] = []
@@ -128,18 +140,16 @@ def parse_zod_top_level(body: str) -> dict[str, bool]:
         joined = " ".join(current_chain)
         out[current_name] = not _chain_has_top_optional(joined)
 
-    # Top-level field: 4-space indent, then `field_name: z` (z may be alone on
-    # the line with .method() chained on continuation lines).
-    top_re = re.compile(r"^    ([a-zA-Z_][a-zA-Z0-9_]*):\s*(z(?:\..*)?)$")
-    cont_re = re.compile(r"^      ")  # 6+ spaces = continuation of current field
-    for line in body.split("\n"):
+    # Source and compiled schemas indent the object differently.
+    top_re = re.compile(r"^([a-zA-Z_][a-zA-Z0-9_]*):\s*(z(?:\..*)?)$")
+    for line in dedent(body).splitlines():
         m = top_re.match(line)
         if m:
             commit()
             current_name = m.group(1)
             current_chain = [m.group(2)]
             continue
-        if current_name is not None and cont_re.match(line):
+        if current_name is not None and line.startswith(" "):
             current_chain.append(line.strip())
     commit()
     return out
@@ -175,6 +185,9 @@ def parse_doc_schemas(doc_text: str) -> dict[str, dict[str, bool]]:
             continue
         props = schema.get("properties") or {}
         required = set(schema.get("required") or [])
+        undefined_required = required.difference(props)
+        if undefined_required:
+            raise ValueError(f"{tool} lists required fields missing from properties: {sorted(undefined_required)}")
         results[tool] = {name: (name in required) for name in props.keys()}
     return results
 
@@ -208,9 +221,14 @@ def diff_tool(
 
 
 def main() -> int:
-    ref = os.environ.get("SCHEMAS_PIN", DEFAULT_PIN)
-    print(f"Fetching upstream schemas.ts at {ref}")
-    source = fetch_upstream(ref)
+    ref = os.environ.get("SCHEMAS_PIN", "")
+    baseline = f"upstream {ref}" if ref else f"npm @tronlink/tronlink-mcp-core@{CORE_RELEASE}"
+    print(f"Fetching schema from {baseline}")
+    try:
+        source = fetch_schema(ref)
+    except (OSError, tarfile.TarError, KeyError, ValueError) as e:
+        print(f"FETCH FAILED ({baseline}): {e}", file=sys.stderr)
+        return 2
     print(f"  {len(source):,} bytes")
 
     # Parse upstream once
@@ -254,13 +272,11 @@ def main() -> int:
 
     if any_failure:
         print()
-        print("Doc/upstream parity check FAILED.")
-        print("Either update the inline JSON Schema blocks to match upstream,")
-        print("or pin SCHEMAS_PIN to a known-good commit if upstream is mid-flight.")
+        print(f"Doc/schema parity check FAILED against {baseline}.")
         return 1
 
     print()
-    print(f"OK: {len(MIRRORED_TOOLS)} tools × {len(DOC_PATHS)} docs in parity with upstream {ref}.")
+    print(f"OK: {len(MIRRORED_TOOLS)} tools × {len(DOC_PATHS)} docs in parity with {baseline}.")
     return 0
 
 
