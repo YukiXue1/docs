@@ -470,6 +470,8 @@ The following tables summarize selected tool inputs. Call `tools/list` on the in
 
 #### `tl_chain_swap_v3` — **Remote Write** (when `action=execute`)
 
+The Core 0.1.1 release candidate adds the digit-only pattern `^[0-9]+$` to `amount` and describes the fee in ppm. With Core 0.1.0, apply the same units even though the running schema describes them incorrectly.
+
 ```json
 {
   "type": "object",
@@ -478,8 +480,8 @@ The following tables summarize selected tool inputs. Call `tools/list` on the in
     "action":           { "type": "string", "enum": ["estimate", "execute"], "description": "estimate = quote-only (Network Read); execute = sign & broadcast (Remote Write)" },
     "from_token":       { "type": "string", "description": "Source token address or 'TRX' for native" },
     "to_token":         { "type": "string", "description": "Target token address or 'TRX' for native" },
-    "amount":           { "type": "string", "description": "Input amount in the token's smallest unit, as an integer string (sun for TRX: \"1000000\" = 1 TRX). Decimals such as \"1.5\" are rejected." },
-    "fee_tier":         { "type": "number", "enum": [500, 3000, 10000], "description": "Pool fee tier in parts per million (ppm): 500=0.05%, 3000=0.3%, 10000=1% (default: 3000)" },
+    "amount":           { "type": "string", "pattern": "^[0-9]+$", "description": "Input amount in the token's smallest unit, as an integer string (sun for TRX: \"1000000\" = 1 TRX). Decimals such as \"1.5\" are rejected." },
+    "fee_tier":         { "type": "number", "description": "Pool fee tier in parts per million (ppm): 500=0.05%, 3000=0.3%, 10000=1% (default: 3000)" },
     "slippage":         { "type": "number", "description": "Slippage tolerance percent (default: 0.5). See 'Swap safety' above — never accept an unstated default for production execution." },
     "sqrt_price_limit": { "type": "string", "description": "Optional price limit for partial fills (advanced)" }
   }

@@ -332,7 +332,7 @@ All tools use the `tl_` prefix. Organized into 13 categories:
 | `tl_chain_get_staking` | Query staking info |
 | `tl_chain_resource` | Delegate/undelegate resources |
 | `tl_chain_swap` | SunSwap V2 swap |
-| `tl_chain_swap_v3` | SunSwap V3 swap |
+| `tl_chain_swap_v3` | Pass `amount` as an integer string in the input token's smallest unit. `fee_tier` uses ppm (500 = 0.05%, 3000 = 0.3%, 10000 = 1%). Core 0.1.0 mislabels this field as bps. |
 | `tl_chain_setup_multisig` | Configure multisig permissions |
 | `tl_chain_create_multisig_tx` | Create unsigned multisig tx |
 | `tl_chain_sign_multisig_tx` | Sign multisig transaction |
@@ -632,7 +632,7 @@ npm run clean      # Remove dist/
 
 ## Version & License
 
-- **Package:** `@tronlink/tronlink-mcp-core` v0.1.0
+- **Package:** `@tronlink/tronlink-mcp-core`. The published 0.1.0 README uses an obsolete package name. The 0.1.1 release candidate corrects the installation example and the V3 `amount` and `fee_tier` descriptions.
 - **License:** MIT — `SPDX-License-Identifier: MIT`
 - **Changelog / releases:** [https://github.com/TronLink/tronlink-mcp-core/releases](https://github.com/TronLink/tronlink-mcp-core/releases) — no GitHub-tagged releases yet; pre-1.0 ships via `package.json` version bumps. Track changes by commit until the first tag.
 

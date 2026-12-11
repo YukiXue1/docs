@@ -36,9 +36,9 @@ try {
 
 ## API
 
-### `new TronSigner(config?: Partial<AppConfig>)`
+### `new TronSigner()`
 
-Creates a new signer instance. If no config is provided, it reads from environment variables via `loadConfig()`.
+Set environment variables before creating the signer. The v0.1.4 constructor takes no arguments and calls `loadConfig()`.
 
 ### `signer.start(): Promise<void>`
 

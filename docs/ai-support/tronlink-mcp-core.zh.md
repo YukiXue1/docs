@@ -332,7 +332,7 @@ interface GasFreeCapability {
 | `tl_chain_get_staking` | 查询质押信息 |
 | `tl_chain_resource` | 代理/取消代理资源 |
 | `tl_chain_swap` | SunSwap V2 兑换 |
-| `tl_chain_swap_v3` | SunSwap V3 兑换 |
+| `tl_chain_swap_v3` | `amount` 为输入代币最小单位的整数字符串。`fee_tier` 使用 ppm（500 = 0.05%，3000 = 0.3%，10000 = 1%）。Core 0.1.0 将单位误标为 bps。 |
 | `tl_chain_setup_multisig` | 配置多签权限 |
 | `tl_chain_create_multisig_tx` | 创建未签名多签交易 |
 | `tl_chain_sign_multisig_tx` | 签署多签交易 |
@@ -601,7 +601,7 @@ npm run clean      # 删除 dist/
 
 ## 版本与许可证
 
-- **包：** `@tronlink/tronlink-mcp-core` v0.1.0
+- **包：** `@tronlink/tronlink-mcp-core`。已发布的 0.1.0 包内 README 使用旧包名。0.1.1 候选版修正了安装示例及 V3 的 `amount`、`fee_tier` 字段说明。
 - **许可证：** MIT —— `SPDX-License-Identifier: MIT`
 - **变更记录 / 发布：** [https://github.com/TronLink/tronlink-mcp-core/releases](https://github.com/TronLink/tronlink-mcp-core/releases) —— 截至当前尚无 GitHub tag 发布；1.0 之前通过 `package.json` 版本号迭代。打 tag 之前请直接看 commit 历史。
 

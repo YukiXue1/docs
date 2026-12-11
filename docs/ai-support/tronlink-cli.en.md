@@ -290,7 +290,7 @@ Read commands return the queried data (balances, resources, etc.) under the same
 
 CLI v1.0.1 uses `0` for success and `1` for any failure. There are no per-class exit codes; do not use the exit status alone to distinguish validation errors, user rejection, timeout, on-chain failure, or network failure.
 
-> **Retry policy.** Read commands may be retried. Do not automatically retry write/signing commands after a failure or uncertain result; first confirm whether the previous transaction reached the chain.
+> **Retry policy.** Read commands may be retried. Do not automatically retry write/signing commands after a failure or uncertain result; look up the original transaction ID on the network used to submit it. If a timeout, cancellation, or IPC disconnect leaves you without an ID, reconcile the sender's transaction history on that network before submitting another transaction.
 
 ## Errors
 

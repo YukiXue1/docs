@@ -461,6 +461,8 @@ mcp-server-tronlink/
 
 #### `tl_chain_swap_v3` —— **Remote Write**（`action=execute` 时）
 
+Core 0.1.1 候选版为 `amount` 增加纯数字约束 `^[0-9]+$`，并把费率单位标为 ppm。使用 Core 0.1.0 时也应按以下单位传参，该版本的运行时 schema 对单位的说明有误。
+
 ```json
 {
   "type": "object",
@@ -469,8 +471,8 @@ mcp-server-tronlink/
     "action":           { "type": "string", "enum": ["estimate", "execute"], "description": "estimate = 仅报价（Network Read）；execute = 签名 + 广播（Remote Write）" },
     "from_token":       { "type": "string", "description": "源代币地址，或 'TRX' 表示原生 TRX" },
     "to_token":         { "type": "string", "description": "目标代币地址，或 'TRX'" },
-    "amount":           { "type": "string", "description": "输入金额，以代币最小单位的整数字符串表示（TRX 为 sun：\"1000000\" = 1 TRX）。\"1.5\" 这类小数会被拒绝。" },
-    "fee_tier":         { "type": "number", "enum": [500, 3000, 10000], "description": "池费率（百万分率，ppm）：500=0.05%、3000=0.3%、10000=1%（默认 3000）" },
+    "amount":           { "type": "string", "pattern": "^[0-9]+$", "description": "输入金额，以代币最小单位的整数字符串表示（TRX 为 sun：\"1000000\" = 1 TRX）。\"1.5\" 这类小数会被拒绝。" },
+    "fee_tier":         { "type": "number", "description": "池费率（百万分率，ppm）：500=0.05%、3000=0.3%、10000=1%（默认 3000）" },
     "slippage":         { "type": "number", "description": "滑点容忍百分比（默认 0.5）。详见上方“兑换安全”——生产环境绝不允许未声明默认值。" },
     "sqrt_price_limit": { "type": "string", "description": "可选 partial-fill 价格上限（进阶）" }
   }

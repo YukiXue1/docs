@@ -277,6 +277,22 @@ tron-resource (check status) → tron-resource (estimate cost) → tron-resource
 | **Bandwidth** | ALL transactions | 600/day | Freeze TRX or burn TRX |
 | **Energy** | Smart contracts only | None | Freeze TRX, rent, or burn TRX |
 
+Free and staked Bandwidth each recover gradually over 24 hours after the corresponding quota is used. [TRON resource model](https://developers.tron.network/docs/resource-model)
+
+### Estimate a USDT transfer
+
+Set `CALLER` to the sender's Mainnet address. To simulate sending 1 USDT to `TBXoTbWzjcYRJctYNGakstXYqrgjMP9gpR`, Base58Check-decode the recipient, discard the checksum and remove the network byte `41`. Left-pad the 20-byte address and the integer amount 1000000 (hex `f4240`) to 64 hex digits each. Concatenate the words in that order and pass the hex without the selector or a `0x` prefix.
+
+```bash
+node scripts/tron_api.mjs estimate-energy \
+  --contract TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t \
+  --function "transfer(address,uint256)" \
+  --params 00000000000000000000000011223344556677889900aabbccddeeff0011223300000000000000000000000000000000000000000000000000000000000f4240 \
+  --caller "${CALLER:?set CALLER}"
+```
+
+Skills v1.1.0 (`b12b5868`) can present a failed simulation as an estimate. Before using it, check the `wallet/triggerconstantcontract` response for `result.result: true`, no failure code or message, and a nonnegative integer `energy_used`.
+
 ### Cost Examples
 
 > **Effective as of 2026-05.** Energy figures shift with contract upgrades (notably USDT TRC-20) and network parameters; the bandwidth/energy unit prices used to derive the TRX-burned column also change. Treat these as **order-of-magnitude reference**, not contractual values. Source: TronGrid / Tronscan transaction samples and TRON network parameters. For runtime accuracy, call the `tron-resource` skill's `estimate-energy` / `estimate-bandwidth` commands.
@@ -290,7 +306,7 @@ tron-resource (check status) → tron-resource (estimate cost) → tron-resource
 
 ### Stake 2.0 Key Facts
 - Freeze TRX → Get Energy or Bandwidth → Vote for SR → Earn rewards
-- Unfreezing has **14-day wait** before withdrawal
+- On Mainnet, each successful unstake starts its own **14-day wait** before withdrawal. For another network, read `getUnfreezeDelayDays` from its chain parameters. [Unstaking](https://developers.tron.network/docs/unstaking)
 - Votes reset if you unfreeze; must re-vote after re-freezing
 - Energy obtained by staking depends on the network’s current stake. Estimate the quota per TRX from `TotalEnergyLimit / TotalEnergyWeight` on the target network. `estimate-energy` estimates a contract call’s consumption. [GetAccountResource](https://developers.tron.network/reference/getaccountresource)
 - Voting rewards can be claimed once every 24 hours
@@ -333,6 +349,8 @@ node scripts/tron_api.mjs swap-quote --from-token TRX --to-token USDT --amount 1
 ```
 
 #### Handling Skills CLI and MCP errors
+
+Handle a nonzero CLI exit by reading the diagnostic from stderr. When MCP returns `result.isError: true`, read the diagnostic from `result.content[0].text`. Older installations also need the checks below.
 
 In Skills v1.1.0 (`b12b5868`), an unknown CLI command or a missing required option exits with `1` and writes a diagnostic to stderr. A command can also exit with `0` and return an error in stdout. For example, `staking-apy --amount 0` returns JSON with `error`, `status: 400`, and `parameter: "amount"`. For a data query, check the exit status first, then parse stdout and check for `error` before using the result. [Skills CLI implementation](https://github.com/TronLink/tronlink-skills/blob/b12b58685ec38febc21843d2173dd43d969b8eb0/scripts/tron_api.mjs)
 
@@ -423,8 +441,8 @@ bash uninstall.sh
 ### Environment Variables
 
 ```bash
-# Optional: TronGrid API key for higher rate limits
-export TRONGRID_API_KEY="your-api-key"
+# Skills v1.1.0 (b12b5868) also sends this key to CoinGecko and the Sun.io router.
+unset TRONGRID_API_KEY
 
 # Optional: Switch network (default: mainnet)
 export TRON_NETWORK="mainnet"    # or "shasta" / "nile"
@@ -506,8 +524,8 @@ tronlink-skills/
 |--------|----------------|
 | Read-only design | All commands are queries — no private keys, no signing, no fund movements |
 | Side effects | Every command is **Network Read**: it calls public APIs but changes no state. All commands are safe to retry; no human-in-the-loop confirmation is needed |
-| No secrets required | Only optional TRONGRID_API_KEY for higher rate limits |
-| Rate limits | Public TronGrid API; use TRONGRID_API_KEY for higher limits |
+| No secrets required | Public queries work without a key |
+| Rate limits | Requests without a key use TronGrid's public quota |
 | Error handling | Failures are query errors: rate limit (retryable, back off), network errors (retryable), invalid address/parameters (not retryable — fix the input). |
 
 ---

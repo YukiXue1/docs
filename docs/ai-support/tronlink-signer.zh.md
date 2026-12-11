@@ -36,9 +36,9 @@ try {
 
 ## API
 
-### `new TronSigner(config?: Partial<AppConfig>)`
+### `new TronSigner()`
 
-创建一个新的签名实例。若未传入配置，则通过 `loadConfig()` 从环境变量中读取。
+请在创建签名器前设置环境变量。v0.1.4 的构造函数无参数，调用 `loadConfig()` 读取配置。
 
 ### `signer.start(): Promise<void>`
 
