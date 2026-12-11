@@ -352,11 +352,9 @@ node scripts/tron_api.mjs swap-quote --from-token TRX --to-token USDT --amount 1
 
 #### 处理 Skills CLI 和 MCP 错误
 
-CLI 非零退出时，从 stderr 读取诊断。MCP 返回 `result.isError: true` 时，从 `result.content[0].text` 读取原因。旧版安装还需检查以下情况。
-
 在 Skills v1.1.0（`b12b5868`）中，未知 CLI 命令或缺少必填参数会向 stderr 输出原因，并以 `1` 退出。命令也可能以 `0` 退出，同时在 stdout 返回错误。例如，`staking-apy --amount 0` 返回的 JSON 包含 `error`、`status: 400` 和 `parameter: "amount"`。调用查询命令时，先检查退出码，再解析 stdout 中的 JSON；确认没有 `error` 后再使用结果。[Skills CLI 实现](https://github.com/TronLink/tronlink-skills/blob/b12b58685ec38febc21843d2173dd43d969b8eb0/scripts/tron_api.mjs)
 
-通过 MCP 调用 `tools/call` 时，先检查 JSON-RPC 错误（未知工具返回 `-32602`）。对于已识别的工具，再解析 `result.content[0].text` 中的 JSON，检查其中的 `error` 字段。包装层可以在这段文本中返回命令错误，同时省略 `isError` 标记。[Skills MCP 实现](https://github.com/TronLink/tronlink-skills/blob/b12b58685ec38febc21843d2173dd43d969b8eb0/scripts/mcp_server.mjs)
+Skills v1.1.0 的 MCP 服务不设置 `result.isError`。调用 `tools/call` 时，先检查 JSON-RPC 错误（未知工具返回 `-32602`）。如果响应包含 `result`，必须解析 `result.content[0].text` 中的 JSON，检查是否有 `error` 字段，再使用返回的数据。[Skills MCP 实现](https://github.com/TronLink/tronlink-skills/blob/b12b58685ec38febc21843d2173dd43d969b8eb0/scripts/mcp_server.mjs)
 
 ### 方式四：其他 AI 平台
 
@@ -449,6 +447,8 @@ unset TRONGRID_API_KEY
 # 可选：切换网络（默认：mainnet）
 export TRON_NETWORK="mainnet"    # 或 "shasta" / "nile"
 ```
+
+未设置 `TRONGRID_API_KEY` 时，TronGrid 按未认证请求限流。需要更高请求限额时，仅为只访问 TronGrid 的进程设置密钥。可能执行价格查询或兑换命令的进程应保持该变量未设置。
 
 ### 网络支持
 

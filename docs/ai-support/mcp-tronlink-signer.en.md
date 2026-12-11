@@ -163,7 +163,7 @@ In v0.1.4, errors are returned as an MCP tool result with `isError: true` and a 
 
 ## Version & License
 
-- **Package:** `mcp-tronlink-signer` v0.1.4
+- **Package:** [`mcp-tronlink-signer` v0.1.4 (npm)](https://www.npmjs.com/package/mcp-tronlink-signer/v/0.1.4)
 - **License:** MIT — `SPDX-License-Identifier: MIT`
 - **Changelog / releases:** [https://github.com/TronLink/mcp-tronlink-signer/releases](https://github.com/TronLink/mcp-tronlink-signer/releases)
 

@@ -167,7 +167,7 @@ v0.1.4 中，错误以 MCP 工具结果返回：`isError: true`，内容是一�
 
 ## 版本与许可证
 
-- **包：** `mcp-tronlink-signer` v0.1.4
+- **包：** [`mcp-tronlink-signer` v0.1.4 (npm)](https://www.npmjs.com/package/mcp-tronlink-signer/v/0.1.4)
 - **许可证：** MIT —— `SPDX-License-Identifier: MIT`
 - **变更记录 / 发布：** [https://github.com/TronLink/mcp-tronlink-signer/releases](https://github.com/TronLink/mcp-tronlink-signer/releases)
 

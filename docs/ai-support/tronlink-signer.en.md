@@ -335,7 +335,7 @@ export type {
 
 ## Version & License
 
-- **Package:** `tronlink-signer` v0.1.4
+- **Package:** [`tronlink-signer` v0.1.4 (npm)](https://www.npmjs.com/package/tronlink-signer/v/0.1.4)
 - **License:** MIT — `SPDX-License-Identifier: MIT`
 - **Changelog / releases:** [https://github.com/TronLink/mcp-tronlink-signer/releases](https://github.com/TronLink/mcp-tronlink-signer/releases) — shared with `mcp-tronlink-signer`; published releases: **v0.1.1, v0.1.2** (2026-04-15). v0.1.3 / v0.1.4 are npm-only at time of writing — see the [inline changelog in `mcp-tronlink-signer`](mcp-tronlink-signer.md#inline-changelog) for MCP-visible deltas; SDK-level changes follow the same wave.
 

@@ -350,11 +350,9 @@ node scripts/tron_api.mjs swap-quote --from-token TRX --to-token USDT --amount 1
 
 #### Handling Skills CLI and MCP errors
 
-Handle a nonzero CLI exit by reading the diagnostic from stderr. When MCP returns `result.isError: true`, read the diagnostic from `result.content[0].text`. Older installations also need the checks below.
-
 In Skills v1.1.0 (`b12b5868`), an unknown CLI command or a missing required option exits with `1` and writes a diagnostic to stderr. A command can also exit with `0` and return an error in stdout. For example, `staking-apy --amount 0` returns JSON with `error`, `status: 400`, and `parameter: "amount"`. For a data query, check the exit status first, then parse stdout and check for `error` before using the result. [Skills CLI implementation](https://github.com/TronLink/tronlink-skills/blob/b12b58685ec38febc21843d2173dd43d969b8eb0/scripts/tron_api.mjs)
 
-For MCP `tools/call`, check for a JSON-RPC error first (an unknown tool returns `-32602`). For a recognized tool, parse the JSON in `result.content[0].text` and check its `error` field. The wrapper can return command failures in this text with no `isError` flag. [Skills MCP implementation](https://github.com/TronLink/tronlink-skills/blob/b12b58685ec38febc21843d2173dd43d969b8eb0/scripts/mcp_server.mjs)
+The Skills v1.1.0 MCP server does not set `result.isError`. For `tools/call`, first check for a JSON-RPC error (an unknown tool returns `-32602`). If the response contains a result, parse the JSON in `result.content[0].text` and check for an `error` field before using the data. [Skills MCP implementation](https://github.com/TronLink/tronlink-skills/blob/b12b58685ec38febc21843d2173dd43d969b8eb0/scripts/mcp_server.mjs)
 
 ### Method 4: Other AI Platforms
 
@@ -447,6 +445,8 @@ unset TRONGRID_API_KEY
 # Optional: Switch network (default: mainnet)
 export TRON_NETWORK="mainnet"    # or "shasta" / "nile"
 ```
+
+Leaving `TRONGRID_API_KEY` unset means TronGrid’s unauthenticated request limits apply. If you need higher limits, set the key only for a process that calls TronGrid exclusively. Leave it unset for any process that can run price or swap commands.
 
 ### Network Support
 

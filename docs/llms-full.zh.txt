@@ -2,11 +2,11 @@
 
 > 中文文档全文拼接，适合 LLM 一次性 ingest。由 scripts/gen_llms_full.py 生成。索引见 ../llms.txt 的 Localized 段。
 
-- Generated: 2026-12-11T07:43:16Z
-- Commit: d10071ea358e
+- Generated: 2026-12-11T08:52:01Z
+- Commit: 31bfdd93abee
 - Language: zh
 - Pages: 27
-- Token estimate: ~47,055 (chars / 4)
+- Token estimate: ~47,122 (chars / 4)
 ---
 
 <!-- source: docs/introduction.zh.md | url: introduction/ -->
@@ -2682,7 +2682,7 @@ mcp-server-tronlink/
 
 #### `tl_chain_swap_v3` —— **Remote Write**（`action=execute` 时）
 
-Core 0.1.1 候选版为 `amount` 增加纯数字约束 `^[0-9]+$`，并把费率单位标为 ppm。使用 Core 0.1.0 时也应按以下单位传参，该版本的运行时 schema 对单位的说明有误。
+Core 0.1.0 的运行时 schema 对单位的说明有误。`amount` 应传输入代币最小单位的整数字符串。例如，输入 TRX 时，`"1000000"` 表示 1000000 sun，即 1 TRX。`fee_tier` 使用百万分率（ppm），500、3000、10000 分别对应 0.05%、0.3%、1%。
 
 ```json
 {
@@ -2692,8 +2692,8 @@ Core 0.1.1 候选版为 `amount` 增加纯数字约束 `^[0-9]+$`，并把费率
     "action":           { "type": "string", "enum": ["estimate", "execute"], "description": "estimate = 仅报价（Network Read）；execute = 签名 + 广播（Remote Write）" },
     "from_token":       { "type": "string", "description": "源代币地址，或 'TRX' 表示原生 TRX" },
     "to_token":         { "type": "string", "description": "目标代币地址，或 'TRX'" },
-    "amount":           { "type": "string", "pattern": "^[0-9]+$", "description": "输入金额，以代币最小单位的整数字符串表示（TRX 为 sun：\"1000000\" = 1 TRX）。\"1.5\" 这类小数会被拒绝。" },
-    "fee_tier":         { "type": "number", "description": "池费率（百万分率，ppm）：500=0.05%、3000=0.3%、10000=1%（默认 3000）" },
+    "amount":           { "type": "string" },
+    "fee_tier":         { "type": "number" },
     "slippage":         { "type": "number", "description": "滑点容忍百分比（默认 0.5）。详见上方“兑换安全”——生产环境绝不允许未声明默认值。" },
     "sqrt_price_limit": { "type": "string", "description": "可选 partial-fill 价格上限（进阶）" }
   }
@@ -2942,7 +2942,7 @@ export TL_TRONGRID_URL="https://nile.trongrid.io"
 
 ## 版本与许可证
 
-- **包：** `@tronlink/mcp-server-tronlink` v0.1.1
+- **包：** [`@tronlink/mcp-server-tronlink` v0.1.1 (npm)](https://www.npmjs.com/package/@tronlink/mcp-server-tronlink/v/0.1.1)
 - **许可证：** MIT —— `SPDX-License-Identifier: MIT`
 - **变更记录 / 发布：** [https://github.com/TronLink/mcp-server-tronlink/releases](https://github.com/TronLink/mcp-server-tronlink/releases) —— 截至当前尚无 GitHub tag 发布；1.0 之前通过 `package.json` 版本号迭代。打 tag 之前请直接看 commit 历史。
 
@@ -3213,7 +3213,7 @@ interface GasFreeCapability {
 
 所有工具使用 `tl_` 前缀，分为 13 个类别：
 
-> **Schema SSOT。** 每个工具的 `inputSchema` 都由 [`src/mcp-server/schemas.ts`](https://github.com/TronLink/tronlink-mcp-core/blob/main/src/mcp-server/schemas.ts) 中的 Zod schema 生成，运行时通过 `list_tools` 暴露。下方表格只列**工具名 + 一句话描述**；参数类型、必填字段、枚举值和默认值请对运行中的 server 调用 `list_tools`，或直接读 Zod 源码。下游 [`mcp-server-tronlink` 页面](mcp-server-tronlink.md#selected-tool-schemas-inline-mirror) 为 7 个高影响工具（`tl_chain_send`、`tl_chain_swap_v3`、`tl_chain_stake`、`tl_multisig_submit_tx`、`tl_gasfree_send`、`tl_chain_get_account`、`tl_evaluate`）镜像了 JSON Schema——便于 agent 在没打开 MCP 会话时写调用站点。SSOT 仍然是本包。
+> **Schema SSOT。** 每个工具的 `inputSchema` 都由 [`src/mcp-server/schemas.ts`](https://github.com/TronLink/tronlink-mcp-core/blob/main/src/mcp-server/schemas.ts) 中的 Zod schema 生成，运行时通过 `list_tools` 暴露。下方表格只列**工具名 + 一句话描述**；参数类型、必填字段、枚举值和默认值请对运行中的 server 调用 `list_tools`，或直接读 Zod 源码。下游 [`mcp-server-tronlink` 页面](mcp-server-tronlink.md#selected-tool-schemas-inline-mirror) 为 7 个高影响工具（`tl_chain_send`、`tl_chain_swap_v3`、`tl_chain_stake`、`tl_multisig_submit_tx`、`tl_gasfree_send`、`tl_chain_get_account`、`tl_evaluate`）镜像了 JSON Schema——便于 agent 在没打开 MCP 会话时写调用站点。请以运行中服务的 `list_tools` 响应为准。
 
 ### 1. 会话管理（2 个）
 | 工具 | 说明 |
@@ -3565,7 +3565,7 @@ npm run clean      # 删除 dist/
 
 ## 版本与许可证
 
-- **包：** `@tronlink/tronlink-mcp-core`。已发布的 0.1.0 包内 README 使用旧包名。0.1.1 候选版修正了安装示例及 V3 的 `amount`、`fee_tier` 字段说明。
+- **包：** `@tronlink/tronlink-mcp-core` v0.1.0。此版本随包发布的 README 使用了旧包名。[npm 发布包](https://www.npmjs.com/package/@tronlink/tronlink-mcp-core/v/0.1.0)
 - **许可证：** MIT —— `SPDX-License-Identifier: MIT`
 - **变更记录 / 发布：** [https://github.com/TronLink/tronlink-mcp-core/releases](https://github.com/TronLink/tronlink-mcp-core/releases) —— 截至当前尚无 GitHub tag 发布；1.0 之前通过 `package.json` 版本号迭代。打 tag 之前请直接看 commit 历史。
 
@@ -3941,11 +3941,9 @@ node scripts/tron_api.mjs swap-quote --from-token TRX --to-token USDT --amount 1
 
 #### 处理 Skills CLI 和 MCP 错误
 
-CLI 非零退出时，从 stderr 读取诊断。MCP 返回 `result.isError: true` 时，从 `result.content[0].text` 读取原因。旧版安装还需检查以下情况。
-
 在 Skills v1.1.0（`b12b5868`）中，未知 CLI 命令或缺少必填参数会向 stderr 输出原因，并以 `1` 退出。命令也可能以 `0` 退出，同时在 stdout 返回错误。例如，`staking-apy --amount 0` 返回的 JSON 包含 `error`、`status: 400` 和 `parameter: "amount"`。调用查询命令时，先检查退出码，再解析 stdout 中的 JSON；确认没有 `error` 后再使用结果。[Skills CLI 实现](https://github.com/TronLink/tronlink-skills/blob/b12b58685ec38febc21843d2173dd43d969b8eb0/scripts/tron_api.mjs)
 
-通过 MCP 调用 `tools/call` 时，先检查 JSON-RPC 错误（未知工具返回 `-32602`）。对于已识别的工具，再解析 `result.content[0].text` 中的 JSON，检查其中的 `error` 字段。包装层可以在这段文本中返回命令错误，同时省略 `isError` 标记。[Skills MCP 实现](https://github.com/TronLink/tronlink-skills/blob/b12b58685ec38febc21843d2173dd43d969b8eb0/scripts/mcp_server.mjs)
+Skills v1.1.0 的 MCP 服务不设置 `result.isError`。调用 `tools/call` 时，先检查 JSON-RPC 错误（未知工具返回 `-32602`）。如果响应包含 `result`，必须解析 `result.content[0].text` 中的 JSON，检查是否有 `error` 字段，再使用返回的数据。[Skills MCP 实现](https://github.com/TronLink/tronlink-skills/blob/b12b58685ec38febc21843d2173dd43d969b8eb0/scripts/mcp_server.mjs)
 
 ### 方式四：其他 AI 平台
 
@@ -4038,6 +4036,8 @@ unset TRONGRID_API_KEY
 # 可选：切换网络（默认：mainnet）
 export TRON_NETWORK="mainnet"    # 或 "shasta" / "nile"
 ```
+
+未设置 `TRONGRID_API_KEY` 时，TronGrid 按未认证请求限流。需要更高请求限额时，仅为只访问 TronGrid 的进程设置密钥。可能执行价格查询或兑换命令的进程应保持该变量未设置。
 
 ### 网络支持
 
@@ -4361,7 +4361,7 @@ v0.1.4 中，错误以 MCP 工具结果返回：`isError: true`，内容是一�
 
 ## 版本与许可证
 
-- **包：** `mcp-tronlink-signer` v0.1.4
+- **包：** [`mcp-tronlink-signer` v0.1.4 (npm)](https://www.npmjs.com/package/mcp-tronlink-signer/v/0.1.4)
 - **许可证：** MIT —— `SPDX-License-Identifier: MIT`
 - **变更记录 / 发布：** [https://github.com/TronLink/mcp-tronlink-signer/releases](https://github.com/TronLink/mcp-tronlink-signer/releases)
 
@@ -4745,7 +4745,7 @@ export type {
 
 ## 版本与许可证
 
-- **包：** `tronlink-signer` v0.1.4
+- **包：** [`tronlink-signer` v0.1.4 (npm)](https://www.npmjs.com/package/tronlink-signer/v/0.1.4)
 - **许可证：** MIT —— `SPDX-License-Identifier: MIT`
 - **变更记录 / 发布：** [https://github.com/TronLink/mcp-tronlink-signer/releases](https://github.com/TronLink/mcp-tronlink-signer/releases) —— 与 `mcp-tronlink-signer` 共用版本线；已发布 GitHub release：**v0.1.1、v0.1.2**（2026-04-15）。v0.1.3 / v0.1.4 截至当前仅 npm —— MCP 可见变更详见 [`mcp-tronlink-signer` 的内联 changelog](mcp-tronlink-signer.md#inline-changelog)，SDK 层跟随同一波次。
 
@@ -4865,8 +4865,9 @@ tronlink transfer --type trc721 --contract <contract> --toAddress <to> --tokenId
 示例：
 
 ```bash
-tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNbSLfJV --amount 100
-tronlink transfer --type trc20 --contract TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNbSLfJV --amount 50
+# 执行转账前，请将示例收款地址替换为实际收款地址。
+tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 100
+tronlink transfer --type trc20 --contract TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 50
 tronlink transfer --type trc721 --contract TContractAddr --toAddress TRecipient --tokenId 12345
 ```
 
@@ -5007,11 +5008,12 @@ Awaiting TronLink approval...
 默认情况下，签名后的交易由签名器（TronLink）广播。使用 `--local-broadcast` 可让 CLI 通过自身的 TronWeb 实例进行本地广播：
 
 ```bash
+# 执行转账前，请将示例收款地址替换为实际收款地址。
 # 默认：签名器签名后广播
-tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNbSLfJV --amount 100
+tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 100
 
 # CLI 在本地广播
-tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNbSLfJV --amount 100 --local-broadcast
+tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 100 --local-broadcast
 ```
 
 **两条路径是互斥的，而不是冗余。** 加 `--local-broadcast` 后，签名器只返回已签名交易**不再广播**；CLI 用自己的 TronWeb 提交一次。同一条已签名 payload 不会被本次命令重复提交。
@@ -5228,7 +5230,7 @@ tronlink transfer --type trx --toAddress "${RECIPIENT:?set RECIPIENT}" --amount 
 
 ## 版本与许可证
 
-- **包：** `@tronlink/tronlink-cli` v1.0.1
+- **包：** [`@tronlink/tronlink-cli` v1.0.1 (npm)](https://www.npmjs.com/package/@tronlink/tronlink-cli/v/1.0.1)
 - **许可证：** MIT —— `SPDX-License-Identifier: MIT`
 - **变更记录 / 发布：** [https://github.com/TronLink/tronlink-cli/releases](https://github.com/TronLink/tronlink-cli/releases) —— 截至当前 v1.0.x 尚无 GitHub tag 发布；打 tag 之前请直接看 commit 历史。
 

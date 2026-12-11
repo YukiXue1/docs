@@ -461,7 +461,7 @@ mcp-server-tronlink/
 
 #### `tl_chain_swap_v3` —— **Remote Write**（`action=execute` 时）
 
-Core 0.1.1 候选版为 `amount` 增加纯数字约束 `^[0-9]+$`，并把费率单位标为 ppm。使用 Core 0.1.0 时也应按以下单位传参，该版本的运行时 schema 对单位的说明有误。
+Core 0.1.0 的运行时 schema 对单位的说明有误。`amount` 应传输入代币最小单位的整数字符串。例如，输入 TRX 时，`"1000000"` 表示 1000000 sun，即 1 TRX。`fee_tier` 使用百万分率（ppm），500、3000、10000 分别对应 0.05%、0.3%、1%。
 
 ```json
 {
@@ -471,8 +471,8 @@ Core 0.1.1 候选版为 `amount` 增加纯数字约束 `^[0-9]+$`，并把费率
     "action":           { "type": "string", "enum": ["estimate", "execute"], "description": "estimate = 仅报价（Network Read）；execute = 签名 + 广播（Remote Write）" },
     "from_token":       { "type": "string", "description": "源代币地址，或 'TRX' 表示原生 TRX" },
     "to_token":         { "type": "string", "description": "目标代币地址，或 'TRX'" },
-    "amount":           { "type": "string", "pattern": "^[0-9]+$", "description": "输入金额，以代币最小单位的整数字符串表示（TRX 为 sun：\"1000000\" = 1 TRX）。\"1.5\" 这类小数会被拒绝。" },
-    "fee_tier":         { "type": "number", "description": "池费率（百万分率，ppm）：500=0.05%、3000=0.3%、10000=1%（默认 3000）" },
+    "amount":           { "type": "string" },
+    "fee_tier":         { "type": "number" },
     "slippage":         { "type": "number", "description": "滑点容忍百分比（默认 0.5）。详见上方“兑换安全”——生产环境绝不允许未声明默认值。" },
     "sqrt_price_limit": { "type": "string", "description": "可选 partial-fill 价格上限（进阶）" }
   }
@@ -721,7 +721,7 @@ export TL_TRONGRID_URL="https://nile.trongrid.io"
 
 ## 版本与许可证
 
-- **包：** `@tronlink/mcp-server-tronlink` v0.1.1
+- **包：** [`@tronlink/mcp-server-tronlink` v0.1.1 (npm)](https://www.npmjs.com/package/@tronlink/mcp-server-tronlink/v/0.1.1)
 - **许可证：** MIT —— `SPDX-License-Identifier: MIT`
 - **变更记录 / 发布：** [https://github.com/TronLink/mcp-server-tronlink/releases](https://github.com/TronLink/mcp-server-tronlink/releases) —— 截至当前尚无 GitHub tag 发布；1.0 之前通过 `package.json` 版本号迭代。打 tag 之前请直接看 commit 历史。
 

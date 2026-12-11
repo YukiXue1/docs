@@ -93,8 +93,9 @@ tronlink transfer --type trc721 --contract <contract> --toAddress <to> --tokenId
 示例：
 
 ```bash
-tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNbSLfJV --amount 100
-tronlink transfer --type trc20 --contract TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNbSLfJV --amount 50
+# 执行转账前，请将示例收款地址替换为实际收款地址。
+tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 100
+tronlink transfer --type trc20 --contract TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 50
 tronlink transfer --type trc721 --contract TContractAddr --toAddress TRecipient --tokenId 12345
 ```
 
@@ -235,11 +236,12 @@ Awaiting TronLink approval...
 默认情况下，签名后的交易由签名器（TronLink）广播。使用 `--local-broadcast` 可让 CLI 通过自身的 TronWeb 实例进行本地广播：
 
 ```bash
+# 执行转账前，请将示例收款地址替换为实际收款地址。
 # 默认：签名器签名后广播
-tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNbSLfJV --amount 100
+tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 100
 
 # CLI 在本地广播
-tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNbSLfJV --amount 100 --local-broadcast
+tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 100 --local-broadcast
 ```
 
 **两条路径是互斥的，而不是冗余。** 加 `--local-broadcast` 后，签名器只返回已签名交易**不再广播**；CLI 用自己的 TronWeb 提交一次。同一条已签名 payload 不会被本次命令重复提交。
@@ -456,7 +458,7 @@ tronlink transfer --type trx --toAddress "${RECIPIENT:?set RECIPIENT}" --amount 
 
 ## <a id="_29"></a>版本与许可证 {#version-license}
 
-- **包：** `@tronlink/tronlink-cli` v1.0.1
+- **包：** [`@tronlink/tronlink-cli` v1.0.1 (npm)](https://www.npmjs.com/package/@tronlink/tronlink-cli/v/1.0.1)
 - **许可证：** MIT —— `SPDX-License-Identifier: MIT`
 - **变更记录 / 发布：** [https://github.com/TronLink/tronlink-cli/releases](https://github.com/TronLink/tronlink-cli/releases) —— 截至当前 v1.0.x 尚无 GitHub tag 发布；打 tag 之前请直接看 commit 历史。
 

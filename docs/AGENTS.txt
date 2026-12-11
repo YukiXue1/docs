@@ -32,7 +32,7 @@ If you are an AI coding agent or an autonomous tool reading this for orientation
 
 - **Error codes & retry semantics:** the SSOT is [docs.tronlink.org/ai-support/tronlink-mcp-core/#error-codes](https://docs.tronlink.org/ai-support/tronlink-mcp-core/#error-codes). Downstream docs link into it; do not duplicate the table.
 - **Per-tool input schemas:** the SSOT is the running MCP server's `list_tools` (returns `inputSchema` per tool). Doc tables are a summary, not a contract.
-- **Versions:** each AI-support page ends with `Version & License` keyed to the corresponding upstream `package.json`.
+- **Versions:** for tools distributed via npm, base the `Version & License` section and usage examples on the stable release published under the npm `latest` tag. Link to the exact npm version and verify behavior against that release. For Git-based installations, cite the public tag or commit and the version in its `package.json`. Label any newer, unpublished default-branch behavior separately and link to its commit.
 
 ## Upstream code repositories (not in this repo)
 
@@ -51,3 +51,5 @@ python3 scripts/gen_llms_full.py
 ```
 
 This regenerates `docs/llms-full.txt` with a fresh commit SHA, timestamp, and token estimate, and rebuilds the published `docs/AGENTS.txt` from this file with site-absolute links. Run it after any change under `docs/` or to this file; do not edit `docs/AGENTS.txt` by hand. CI (`check-derived-files.yml`) runs `python3 scripts/gen_llms_full.py --check` and fails if these files are stale.
+
+The `Commit` header in the indexes and full-text bundles records the worktree HEAD at generation time. Committing the generated files can therefore produce a later SHA. Use `--check` to verify the derived content.

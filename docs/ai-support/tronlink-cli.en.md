@@ -93,8 +93,9 @@ tronlink transfer --type trc721 --contract <contract> --toAddress <to> --tokenId
 Examples:
 
 ```bash
-tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNbSLfJV --amount 100
-tronlink transfer --type trc20 --contract TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNbSLfJV --amount 50
+# Replace the example recipient with your intended recipient before sending.
+tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 100
+tronlink transfer --type trc20 --contract TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 50
 tronlink transfer --type trc721 --contract TContractAddr --toAddress TRecipient --tokenId 12345
 ```
 
@@ -237,11 +238,12 @@ Awaiting TronLink approval...
 By default, signed transactions are broadcast by the signer (TronLink). Use `--local-broadcast` to have the CLI broadcast locally via its own TronWeb instead:
 
 ```bash
+# Replace the example recipient with your intended recipient before sending.
 # Default: signer broadcasts after signing
-tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNbSLfJV --amount 100
+tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 100
 
 # CLI broadcasts locally
-tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNbSLfJV --amount 100 --local-broadcast
+tronlink transfer --type trx --toAddress TYqx5gm3p3wLDE9Bv8TBJAbK4ELNatgNB7 --amount 100 --local-broadcast
 ```
 
 **The two paths are mutually exclusive, not redundant.** Setting `--local-broadcast` tells the signer to return the signed transaction **without** broadcasting; the CLI then sends it once via its own TronWeb. The same signed payload is never submitted twice from this CLI in a single command.
@@ -458,7 +460,7 @@ tronlink transfer --type trx --toAddress "${RECIPIENT:?set RECIPIENT}" --amount 
 
 ## Version & License
 
-- **Package:** `@tronlink/tronlink-cli` v1.0.1
+- **Package:** [`@tronlink/tronlink-cli` v1.0.1 (npm)](https://www.npmjs.com/package/@tronlink/tronlink-cli/v/1.0.1)
 - **License:** MIT — `SPDX-License-Identifier: MIT`
 - **Changelog / releases:** [https://github.com/TronLink/tronlink-cli/releases](https://github.com/TronLink/tronlink-cli/releases) — no GitHub-tagged releases yet for v1.0.x; track changes by commit until the first tag.
 
