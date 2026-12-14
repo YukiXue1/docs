@@ -1,5 +1,10 @@
 {% extends "base.html" %}
 
+{% block scripts %}
+  {# Keep the theme bundle and its dependent scripts in order, after HTML parsing. #}
+  {{ super() | replace('<script src=', '<script defer src=') }}
+{% endblock %}
+
 {% block content %}
   {# 首先渲染原始内容 #}
   {{ super() }}

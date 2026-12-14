@@ -1,4 +1,6 @@
 :root {
+  --md-text-font: "Roboto";
+  --md-code-font: "Roboto Mono";
   --md-primary-fg-color: #3C7CF3;        /* 主色调 */
   --md-accent-fg-color: #3C7CF3;         /* 强调色 */
 }
